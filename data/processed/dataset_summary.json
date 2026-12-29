@@ -1,0 +1,17 @@
+{
+  "raw_file": "data/raw/notable_ai_models.csv",
+  "raw_sha256": "20be400a7d0426e1005fa88dc706104b11b946ab7a35e171fed4b114c9a39774",
+  "notable_models_in_raw": 1119,
+  "models_with_training_compute": 550,
+  "share_with_training_compute": 0.4915,
+  "notable_models_since_2023": 449,
+  "models_since_2023_with_training_compute": 182,
+  "first_publication_date": "1950-07-02",
+  "last_publication_date": "2026-12-17",
+  "frontier_models_with_training_compute": 114,
+  "confidence_counts": {
+    "Confident": 326,
+    "Likely": 157,
+    "Speculative": 67
+  }
+}
