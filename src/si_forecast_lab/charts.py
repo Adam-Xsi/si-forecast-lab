@@ -265,6 +265,14 @@ PAGE = """<!doctype html>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>si-forecast-lab - training compute trends</title>
+<meta name="description" content="Growth trends and doubling times of AI training compute, fitted to Epoch AI data on notable models.">
+<meta property="og:type" content="website">
+<meta property="og:title" content="si-forecast-lab - training compute trends">
+<meta property="og:description" content="Growth trends and doubling times of AI training compute, fitted to Epoch AI data on notable models.">
+<meta property="og:url" content="https://adam-xsi.github.io/si-forecast-lab/">
+<meta property="og:image" content="https://adam-xsi.github.io/si-forecast-lab/assets/compute-growth.png">
+<meta name="twitter:card" content="summary_large_image">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Cpath d='M2 14C9 14 12 10 14 2' fill='none' stroke='%232563eb' stroke-width='2.5'/%3E%3C/svg%3E">
 <style>
   :root {{ color-scheme: light; }}
   body {{ margin: 0; background: #fafafa; color: #1f2937;
@@ -281,6 +289,23 @@ PAGE = """<!doctype html>
   td.num {{ text-align: right; font-variant-numeric: tabular-nums; }}
   a {{ color: #1d4ed8; }}
   footer {{ margin-top: 56px; font-size: 13px; color: #6b7280; }}
+  .table-wrap {{ overflow-x: auto; }}
+  @media (max-width: 640px) {{
+    main {{ padding: 28px 12px 40px; }}
+    .card {{ padding: 4px; }}
+    .modebar-container {{ display: none; }}
+    table {{ font-size: 14px; }}
+    thead {{ position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }}
+    tbody tr {{ display: block; padding: 10px 0; border-bottom: 1px solid #e5e7eb; }}
+    td {{ display: block; padding: 3px 0; border: 0; font-weight: 600; }}
+    td.num {{ display: flex; justify-content: space-between; gap: 12px; font-weight: 400; }}
+    td.num::before {{ color: #6b7280; }}
+    td:nth-child(2)::before {{ content: "Models"; }}
+    td:nth-child(3)::before {{ content: "Growth per year"; }}
+    td:nth-child(4)::before {{ content: "Doubling time, months"; }}
+    td:nth-child(5)::before {{ content: "95% bootstrap CI"; }}
+    td:nth-child(6)::before {{ content: "R squared"; }}
+  }}
 </style>
 </head>
 <body>
@@ -294,12 +319,14 @@ PAGE = """<!doctype html>
 
   <h2>Doubling times by subset</h2>
   <div class="card">{periods}</div>
+  <div class="table-wrap">
   <table>
     <thead><tr><th>Subset</th><th>Models</th><th>Growth per year</th><th>Doubling time, months</th><th>95% bootstrap CI</th><th>R squared</th></tr></thead>
     <tbody>
 {rows}
     </tbody>
   </table>
+  </div>
 
   <h2>Exponential and logistic fits</h2>
   <p>{logistic_note}</p>
@@ -312,8 +339,78 @@ PAGE = """<!doctype html>
     Study log: <a href="https://github.com/Adam-Xsi/learning-in-public">learning-in-public</a>.
   </footer>
 </main>
+<script>{responsive}</script>
 </body>
 </html>
+"""
+
+RESPONSIVE_JS = r"""
+// Narrow screens: wrap titles and legend entries, and move long category labels above their rows.
+(function () {
+  var ids = ["chart-growth", "chart-periods", "chart-models"];
+  var saved = {}, mode = null;
+  function wrap(text, n) {
+    var out = [], line = "";
+    text.split(" ").forEach(function (w) {
+      if (line && (line + " " + w).length > n) { out.push(line); line = w; } else { line = line ? line + " " + w : w; }
+    });
+    out.push(line);
+    return out.join("<br>");
+  }
+  function clone(o) { return JSON.parse(JSON.stringify(o)); }
+  function apply() {
+    var width = document.querySelector(".card").clientWidth;
+    var next = width < 760 ? "narrow" : "wide";
+    if (next === mode) return;
+    var first = mode === null;
+    mode = next;
+    ids.forEach(function (id) {
+      var gd = document.getElementById(id);
+      if (!saved[id]) saved[id] = { data: gd.data.slice(), layout: Object.assign(clone(gd.layout), { height: gd._fullLayout.height }) };
+      if (first && next === "wide") return;
+      var data = saved[id].data.map(function (t) { return Object.assign({}, t); });
+      var layout = clone(saved[id].layout);
+      if (next === "narrow") {
+        var chars = Math.max(24, Math.floor((width - 30) / 8.5));
+        layout.title = { text: wrap(layout.title.text, chars), font: { size: 15 }, x: 0.03, xanchor: "left", y: 0.98, yref: "container", yanchor: "top" };
+        layout.font = Object.assign({}, layout.font, { size: 12 });
+        layout.dragmode = false;
+        var lines = layout.title.text.split("<br>").length;
+        var top = 24 + lines * 20;
+        if (id === "chart-periods") {
+          layout.margin = { l: 16, r: 16, t: top, b: 56, autoexpand: false };
+          layout.height = 460;
+          layout.annotations = data.map(function (t) {
+            return { xref: "paper", x: 0, xanchor: "left", yref: "y", y: t.y[0], yshift: 12, yanchor: "bottom", showarrow: false, align: "left",
+                     text: "<b>" + wrap(t.y[0], chars + 8) + "</b><br>" + t.text[0].trim(), font: { size: 12 } };
+          });
+          data.forEach(function (t) { t.mode = "markers"; });
+          layout.yaxis = Object.assign({}, layout.yaxis, { showticklabels: false, automargin: false, autorange: false, range: [data.length - 0.7, -0.8] });
+          layout.xaxis = Object.assign({}, layout.xaxis, { fixedrange: true });
+          layout.yaxis.fixedrange = true;
+        } else {
+          data.forEach(function (t) { if (t.name) t.name = wrap(t.name, chars); });
+          var rows = data.reduce(function (n, t) { return n + (t.name ? t.name.split("<br>").length * 15 + 8 : 0); }, 0);
+          var plot = 340;
+          layout.margin = { l: 62, r: 14, t: top, b: 70 + rows, autoexpand: false };
+          layout.height = top + plot + 70 + rows;
+          layout.legend = { orientation: "v", yanchor: "top", y: -56 / plot, xanchor: "left", x: -0.2, font: { size: 11 } };
+          layout.xaxis = Object.assign({}, layout.xaxis, { fixedrange: true });
+          layout.yaxis = Object.assign({}, layout.yaxis, { fixedrange: true });
+        }
+      }
+      gd.parentNode.style.height = layout.height + "px";
+      gd.style.height = layout.height + "px";
+      Plotly.react(gd, data, layout);
+    });
+  }
+  function ready() { return window.Plotly && ids.every(function (id) { var g = document.getElementById(id); return g && g._fullLayout; }); }
+  (function wait() {
+    if (!ready()) { setTimeout(wait, 50); return; }
+    apply();
+    window.addEventListener("resize", apply);
+  })();
+})();
 """
 
 SUBSET_LABELS = {
@@ -373,7 +470,7 @@ def build_site(df: pd.DataFrame, results: dict) -> None:
     divs = {}
     for i, (k, fig) in enumerate(figs.items()):
         divs[k] = fig.to_html(full_html=False, include_plotlyjs=True if i == 0 else False, config=config, div_id=f"chart-{k}")
-    page = PAGE.format(snapshot_date="29 December 2026", rows=_table_rows(results), logistic_note=_logistic_note(results), **divs)
+    page = PAGE.format(snapshot_date="29 December 2026", rows=_table_rows(results), logistic_note=_logistic_note(results), responsive=RESPONSIVE_JS, **divs)
     (SITE_DIR / "index.html").write_text(page, encoding="utf-8")
     (SITE_DIR / ".nojekyll").write_text("")
     pngs = {"growth": "compute-growth.png", "periods": "growth-by-period.png", "models": "model-comparison.png"}
