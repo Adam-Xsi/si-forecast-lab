@@ -312,7 +312,7 @@ PAGE = """<!doctype html>
 <main>
   <h1>Training compute trends of notable AI models</h1>
   <p class="muted">si-forecast-lab. Data: Epoch AI, "Data on AI models", notable models, snapshot of {snapshot_date}.</p>
-  <p>Each point is one notable AI model with a training compute estimate. Lines are fitted trends in the historical data. They describe past growth and are not predictions of AI capabilities.</p>
+  <p>Each point is one notable AI model with a training compute estimate. Lines are fitted trends in the historical data. They describe past growth and are not predictions of capabilities.</p>
 
   <h2>Compute over time</h2>
   <div class="card">{growth}</div>
