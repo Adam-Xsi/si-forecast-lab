@@ -76,7 +76,7 @@ All numbers below were computed from the snapshot of 29 December 2026 with `pyth
 
 ## Quickstart
 
-Requires Python 3.10 or newer.
+The pinned dependencies in `requirements.txt` need Python 3.12 or newer. Exporting the PNG charts also needs Chrome or Chromium, which Kaleido uses for rendering.
 
 ```bash
 git clone https://github.com/Adam-Xsi/si-forecast-lab.git
